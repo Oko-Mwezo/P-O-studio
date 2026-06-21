@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiln — Websites, fired on demand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  // Run before paint: if this page is loaded inside its own laptop-screen iframe,
+  // mark it immediately so the hero/laptop never flashes visible.
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('is-embedded-early');
+  }
+</script>
+<style>
+  :root{
+    --char:#1A1613;
+    --char-2:#15110F;
+    --ash:#262019;
+    --ash-2:#2F2820;
+    --clay:#EFE6D8;
+    --smoke:#9C9184;
+    --smoke-dim:#6B6358;
+    --ember:#FF6A3D;
+    --ember-dim:#B84B2A;
+    --glaze:#5FA8A0;
+    --line: rgba(239,230,216,0.10);
+    --line-strong: rgba(239,230,216,0.18);
+    --card-shadow: 0 30px 60px -30px rgba(0,0,0,0.5);
+    --mac-frame: linear-gradient(155deg,#3a352d,#1f1b16 70%);
+    --mac-base: linear-gradient(155deg,#34302a,#1c1814);
+    color-scheme: dark;
+  }
+  html[data-theme="light"]{
+    --char:#F7F3EC;
+    --char-2:#FFFFFF;
+    --ash:#FFFFFF;
+    --ash-2:#EFE8DC;
+    --clay:#211B16;
+    --smoke:#6B6358;
+    --smoke-dim:#9C9184;
+    --ember:#E85A2A;
+    --ember-dim:#C24A20;
+    --glaze:#3D8A82;
+    --line: rgba(33,27,22,0.08);
+    --line-strong: rgba(33,27,22,0.16);
+    --card-shadow: 0 30px 60px -30px rgba(33,27,22,0.15);
+    --mac-frame: linear-gradient(155deg,#d8d2c6,#bdb5a5 70%);
+    --mac-base: linear-gradient(155deg,#c7c0b1,#aaa191);
+    color-scheme: light;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--char);
+    color:var(--clay);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    transition: background .4s ease, color .4s ease;
+  }
+  ::selection{background:var(--ember);color:#fff;}
+  a{color:inherit;text-decoration:none;}
+
+  .wrap{max-width:1280px;margin:0 auto;padding:0 48px;}
+  @media (max-width:900px){ .wrap{padding:0 24px;} }
+
+  .mono{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--smoke);
+  }
+  h1,h2,h3{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    line-height:1.05;
+  }
+
+  /* ===== NAV ===== */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:28px 48px;
+    background:linear-gradient(to bottom, var(--char) 30%, transparent);
+  }
+  @media (max-width:900px){ nav{padding:20px 24px;} }
+  .logo{
+    display:flex;align-items:center;gap:10px;
+    font-family:'Fraunces',serif;font-weight:700;font-size:20px;
+    color:var(--clay);
+  }
+  .logo .mark{
+    width:20px;height:20px;border-radius:3px;
+    background:linear-gradient(135deg,var(--ember),var(--ember-dim));
+    display:inline-block;
+    box-shadow:0 0 16px rgba(255,106,61,0.5);
+  }
+  .navlinks{display:flex;gap:32px;align-items:center;}
+  .navlinks a{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;color:var(--smoke);
+    transition:color .2s;
+  }
+  .navlinks a:hover{color:var(--clay);}
+  @media (max-width:900px){ .navlinks{display:none;} }
+  .nav-right{display:flex;align-items:center;gap:14px;}
+  .nav-cta{
+    border:1px solid var(--line-strong);
+    padding:9px 18px;border-radius:100px;
+    font-family:'JetBrains Mono',monospace;font-size:13px;
+    transition:all .2s;
+    color:var(--clay);
+  }
+  .nav-cta:hover{border-color:var(--ember);background:rgba(255,106,61,0.08);}
+
+  .theme-toggle{
+    width:46px;height:26px;border-radius:100px;
+    background:var(--ash-2);border:1px solid var(--line-strong);
+    position:relative;cursor:pointer;flex-shrink:0;
+    transition:background .3s;
+  }
+  .theme-toggle .knob{
+    position:absolute;top:2px;left:2px;
+    width:20px;height:20px;border-radius:50%;
+    background:var(--ember);
+    transition:transform .3s cubic-bezier(.16,1,.3,1);
+    display:flex;align-items:center;justify-content:center;
+  }
+  html[data-theme="light"] .theme-toggle .knob{transform:translateX(20px);}
+  .theme-toggle svg{width:11px;height:11px;color:#fff;}
+
+  /* ===== HERO ===== */
+  .hero{
+    position:relative;
+    min-height:100vh;
+    display:flex;align-items:center;
+    padding-top:120px;padding-bottom:80px;
+    background:
+      radial-gradient(ellipse 900px 600px at 78% 35%, rgba(255,106,61,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 10% 90%, rgba(95,168,160,0.06), transparent 60%),
+      var(--char);
+  }
+  .hero-grid{
+    display:grid;grid-template-columns:1fr 1.15fr;gap:40px;
+    align-items:center;width:100%;
+  }
+  @media (max-width:1000px){
+    .hero-grid{grid-template-columns:1fr;gap:64px;}
+    .hero{padding-top:140px;}
+  }
+  .kicker{
+    font-family:'Inter',sans-serif;
+    font-size:14px;font-weight:600;
+    color:var(--ember);
+    margin-bottom:22px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--ember);box-shadow:0 0 8px var(--ember);}
+  h1.headline{
+    font-size:clamp(40px, 5.4vw, 76px);
+    margin-bottom:28px;
+    color:var(--clay);
+  }
+  h1.headline em{
+    font-style:italic;font-weight:400;color:var(--ember);
+  }
+  .hero-sub{
+    font-size:17px;line-height:1.65;color:var(--smoke);
+    max-width:440px;margin-bottom:36px;
+  }
+  .hero-actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--ember);color:#fff;
+    padding:15px 28px;border-radius:8px;
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14.5px;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:transform .2s, box-shadow .2s;
+    box-shadow:0 8px 24px rgba(255,106,61,0.25);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(255,106,61,0.35);}
+  .btn-ghost{
+    color:var(--clay);padding:15px 8px;
+    font-size:14.5px;font-weight:500;
+    border-bottom:1px solid var(--line-strong);
+    transition:border-color .2s;
+  }
+  .btn-ghost:hover{border-color:var(--ember);}
+  .hero-meta{
+    display:flex;gap:32px;margin-top:56px;padding-top:28px;
+    border-top:1px solid var(--line);
+    max-width:440px;
+  }
+  .hero-meta .stat-num{
+    font-family:'Fraunces',serif;font-size:26px;font-weight:600;color:var(--clay);
+  }
+  .hero-meta .stat-label{font-size:11px;color:var(--smoke-dim);margin-top:2px;}
+
+  /* ===== 3D MACBOOK ===== */
+  .mac-stage{
+    perspective:2000px;
+    display:flex;justify-content:center;align-items:center;
+    padding:20px;
+    --tilt-y:-16deg; --tilt-x:6deg;
+    --lid-angle: 96deg; /* 180 = fully open flat, lower = more closed */
+  }
+  .mac{
+    position:relative;
+    width:580px;
+    transform-style:preserve-3d;
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition: transform 0.6s cubic-bezier(.16,1,.3,1);
+  }
+  @media (max-width:1000px){ .mac{width:90vw;max-width:480px;} }
+  .mac-float{
+    width:100%;
+    transform-style:preserve-3d;
+    animation: floaty 7s ease-in-out infinite;
+  }
+  @keyframes floaty{
+    0%,100%{ transform: translateY(0px);}
+    50%{ transform: translateY(-12px);}
+  }
+  .mac-base{
+    width:100%;height:16px;
+    background:var(--mac-base);
+    border-radius:4px 4px 12px 12px;
+    position:relative;
+    box-shadow:0 24px 40px -16px rgba(0,0,0,0.45);
+    transform-style:preserve-3d;
+  }
+  .mac-base::before{
+    content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);
+    width:120px;height:5px;background:rgba(0,0,0,0.15);border-radius:0 0 6px 6px;
+  }
+  .mac-lid-wrap{
+    width:100%;
+    transform-origin:50% 100%;
+    transform-style:preserve-3d;
+    transform: rotateX(calc(var(--lid-angle) - 180deg));
+    transition: transform 1.4s cubic-bezier(.16,1,.3,1);
+    position:relative;
+    margin-bottom:-2px;
+  }
+  .mac-lid{
+    position:relative;
+    background:var(--mac-frame);
+    border-radius:14px 14px 3px 3px;
+    padding:9px 9px 0;
+    box-shadow: var(--card-shadow);
+    backface-visibility:hidden;
+  }
+  .mac-cam{
+    position:absolute;top:3px;left:50%;transform:translateX(-50%);
+    width:5px;height:5px;border-radius:50%;
+    background:#0a0a0a;box-shadow:0 0 0 1px rgba(255,255,255,0.08);
+    z-index:5;
+  }
+  .mac-screen{
+    position:relative;
+    aspect-ratio:16/10.2;
+    border-radius:7px 7px 1px 1px;
+    overflow:hidden;
+    background:#0c0a08;
+  }
+  .mac-screen iframe{
+    position:absolute;inset:0;width:400%;height:400%;
+    transform:scale(0.25);transform-origin:top left;
+    border:none;
+    opacity:0;transition:opacity 1s ease 0.6s;
+    pointer-events:none;
+  }
+  .mac-screen iframe.show{opacity:1;}
+  .mac-screen .boot{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:#0c0a08;transition:opacity .5s ease;
+    z-index:2;
+  }
+  .mac-screen .boot .glyph{
+    width:34px;height:34px;border-radius:7px;
+    background:linear-gradient(135deg,var(--ember),var(--ember-dim));
+    box-shadow:0 0 30px rgba(255,106,61,0.6);
+    animation: pulseGlyph 1.6s ease-in-out infinite;
+  }
+  @keyframes pulseGlyph{ 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.6;transform:scale(0.92);} }
+  .mac-screen .boot.hide{opacity:0;pointer-events:none;}
+  .mac-glow{
+    position:absolute;inset:-40px -20px -60px;
+    background:radial-gradient(ellipse at 50% 20%, rgba(255,106,61,0.18), transparent 70%);
+    filter:blur(20px);z-index:-1;
+  }
+
+  /* ===== marquee strip ===== */
+  .strip{
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:22px 0;overflow:hidden;background:var(--char-2);
+  }
+  .strip-inner{display:flex;gap:64px;white-space:nowrap;animation:scroll 28s linear infinite;}
+  .strip-inner span{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--smoke-dim);letter-spacing:0.05em;}
+  @keyframes scroll{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+
+  /* ===== SECTION shared ===== */
+  section{padding:130px 0;position:relative;}
+  @media (max-width:900px){ section{padding:80px 0;} }
+  .section-head{max-width:640px;margin-bottom:72px;}
+  .section-head .mono{margin-bottom:18px;display:block;}
+  .section-head h2{font-size:clamp(30px,4vw,46px);color:var(--clay);}
+  .section-head p{color:var(--smoke);font-size:16px;margin-top:18px;line-height:1.6;max-width:520px;}
+
+  /* ===== KILN CHAMBERS (tiers) ===== */
+  .chambers{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+  @media (max-width:900px){ .chambers{grid-template-columns:1fr;} }
+  .chamber{
+    border-radius:16px;
+    padding:36px 30px 32px;
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--line);
+    background:var(--ash);
+    transition:transform .35s ease, border-color .35s ease;
+  }
+  .chamber:hover{transform:translateY(-6px);}
+  .chamber .heat{
+    position:absolute;inset:0;opacity:0.5;pointer-events:none;
+    transition:opacity .4s;
+  }
+  .chamber-1 .heat{background:radial-gradient(circle at 30% 0%, rgba(255,106,61,0.10), transparent 60%);}
+  .chamber-2{border-color:rgba(255,106,61,0.18);}
+  .chamber-2 .heat{background:radial-gradient(circle at 30% 0%, rgba(255,106,61,0.22), transparent 60%);}
+  .chamber-3{border-color:rgba(95,168,160,0.30);background:linear-gradient(165deg, var(--ash-2), var(--ash));}
+  .chamber-3 .heat{background:radial-gradient(circle at 30% 0%, rgba(255,106,61,0.28), transparent 50%), radial-gradient(circle at 90% 100%, rgba(95,168,160,0.22), transparent 50%);}
+  .chamber:hover .heat{opacity:1;}
+
+  .gauge{display:flex;gap:4px;margin-bottom:24px;position:relative;z-index:2;}
+  .gauge span{height:4px;flex:1;border-radius:2px;background:var(--line-strong);}
+  .chamber-1 .gauge span:nth-child(1){background:var(--ember-dim);}
+  .chamber-2 .gauge span:nth-child(1),.chamber-2 .gauge span:nth-child(2){background:var(--ember);}
+  .chamber-3 .gauge span{background:linear-gradient(90deg,var(--ember),var(--glaze));}
+
+  .chamber-tier{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--smoke);position:relative;z-index:2;}
+  .chamber h3{font-size:28px;margin:10px 0 4px;position:relative;z-index:2;}
+  .chamber-price{font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--ember);margin-bottom:16px;position:relative;z-index:2;display:block;}
+  .chamber-price span{color:var(--smoke-dim);font-size:12px;}
+  .chamber-desc{color:var(--smoke);font-size:14.5px;line-height:1.6;margin-bottom:26px;position:relative;z-index:2;}
+  .chamber-feat{list-style:none;display:flex;flex-direction:column;gap:11px;margin-bottom:28px;position:relative;z-index:2;}
+  .chamber-feat li{font-size:13.5px;color:var(--clay);display:flex;gap:10px;align-items:flex-start;}
+  .chamber-feat li::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--smoke-dim);margin-top:6px;flex-shrink:0;}
+  .chamber-2 .chamber-feat li::before{background:var(--ember);}
+  .chamber-3 .chamber-feat li::before{background:var(--glaze);}
+  .chamber-foot{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2;padding-top:22px;border-top:1px solid var(--line);}
+  .chamber-count{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--smoke-dim);}
+  .chamber-link{font-size:13px;font-weight:600;color:var(--clay);display:flex;align-items:center;gap:6px;}
+  .chamber-link svg{transition:transform .2s;}
+  .chamber:hover .chamber-link svg{transform:translateX(3px);}
+
+  /* ===== PROCESS ===== */
+  .process{display:flex;flex-direction:column;border-top:1px solid var(--line);}
+  .proc-row{
+    display:grid;grid-template-columns:160px 1fr 1fr;gap:32px;
+    padding:36px 0;border-bottom:1px solid var(--line);
+    align-items:center;
+  }
+  @media (max-width:900px){ .proc-row{grid-template-columns:1fr;gap:14px;padding:28px 0;} }
+  .proc-temp{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ember);display:flex;align-items:center;gap:10px;}
+  .proc-temp .therm{width:30px;height:6px;border-radius:3px;background:var(--ash-2);position:relative;overflow:hidden;}
+  .proc-temp .therm::after{content:'';position:absolute;left:0;top:0;bottom:0;background:var(--ember);border-radius:3px;}
+  .proc-row:nth-child(1) .therm::after{width:25%;}
+  .proc-row:nth-child(2) .therm::after{width:55%;}
+  .proc-row:nth-child(3) .therm::after{width:80%;}
+  .proc-row:nth-child(4) .therm::after{width:100%;background:linear-gradient(90deg,var(--ember),var(--glaze));}
+  .proc-title{font-family:'Fraunces',serif;font-size:21px;font-weight:600;color:var(--clay);}
+  .proc-desc{color:var(--smoke);font-size:14.5px;line-height:1.6;}
+
+  /* ===== PRICING ===== */
+  .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+  @media (max-width:900px){ .pricing-grid{grid-template-columns:1fr;} }
+  .price-card{
+    border-radius:18px;border:1px solid var(--line);
+    background:var(--ash);padding:38px 32px;
+    display:flex;flex-direction:column;
+    position:relative;
+  }
+  .price-card.featured{
+    border-color:var(--ember);
+    background:linear-gradient(165deg, var(--ash-2), var(--ash));
+    box-shadow:0 0 0 1px var(--ember), var(--card-shadow);
+  }
+  .price-badge{
+    position:absolute;top:-13px;right:32px;
+    background:var(--ember);color:#fff;
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    padding:5px 12px;border-radius:100px;
+  }
+  .price-tier-name{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--smoke);margin-bottom:18px;}
+  .price-amount{display:flex;align-items:baseline;gap:6px;margin-bottom:6px;}
+  .price-amount .currency{font-family:'Fraunces',serif;font-size:24px;color:var(--smoke);font-weight:500;}
+  .price-amount .num{font-family:'Fraunces',serif;font-size:48px;font-weight:600;color:var(--clay);}
+  .price-note{font-size:13px;color:var(--smoke-dim);margin-bottom:28px;}
+  .price-feat{list-style:none;display:flex;flex-direction:column;gap:13px;flex:1;margin-bottom:30px;}
+  .price-feat li{font-size:13.5px;color:var(--clay);display:flex;gap:10px;align-items:flex-start;line-height:1.4;}
+  .price-feat li svg{flex-shrink:0;margin-top:2px;color:var(--ember);}
+  .price-feat li.muted{color:var(--smoke-dim);}
+  .price-feat li.muted svg{color:var(--smoke-dim);}
+  .price-cta{
+    text-align:center;padding:13px;border-radius:8px;
+    font-weight:600;font-size:14px;
+    border:1px solid var(--line-strong);
+    transition:all .2s;
+  }
+  .price-card.featured .price-cta{background:var(--ember);color:#fff;border-color:var(--ember);}
+  .price-card:not(.featured) .price-cta:hover{border-color:var(--ember);color:var(--ember);}
+  .price-card.featured .price-cta:hover{transform:translateY(-2px);}
+
+  /* ===== CLIENTS / WORK — dynamic marquee rows ===== */
+  .clients-row{
+    display:flex;gap:24px;margin-bottom:24px;
+    animation: clientScroll var(--dur,40s) linear infinite;
+    width:max-content;
+  }
+  .clients-row.reverse{animation-direction:reverse;}
+  .clients-track{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+  @keyframes clientScroll{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+  .client-card{
+    width:300px;flex-shrink:0;
+    border-radius:14px;overflow:hidden;
+    border:1px solid var(--line);background:var(--ash);
+    transition:transform .3s ease, border-color .3s ease;
+  }
+  .client-card:hover{transform:translateY(-4px);border-color:var(--ember);}
+  .client-thumb{aspect-ratio:16/10;position:relative;overflow:hidden;background:var(--ash-2);}
+  .client-meta{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;}
+  .client-meta h4{font-family:'Fraunces',serif;font-size:15px;font-weight:600;color:var(--clay);}
+  .client-meta span{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--smoke-dim);}
+  .clients-track:hover .clients-row{animation-play-state:paused;}
+
+  /* mini browser UI drawn in CSS for client thumbnails */
+  .mini-ui{position:absolute;inset:0;display:flex;flex-direction:column;}
+  .mini-ui .bar{height:12%;display:flex;align-items:center;padding:0 5%;gap:5px;flex-shrink:0;}
+  .mini-ui .bar span{width:5px;height:5px;border-radius:50%;}
+  .mini-ui .body{flex:1;padding:8%;display:flex;flex-direction:column;gap:10%;}
+  .mu-a .bar{background:#15110F;} .mu-a .bar span{background:#3a352d;}
+  .mu-a .body{background:#0c0a08;}
+  .mu-a .l1{width:40%;height:14%;background:#FF6A3D;border-radius:2px;}
+  .mu-a .l2{width:70%;height:18%;background:#EFE6D8;border-radius:2px;}
+  .mu-a .l3{width:30%;height:12%;background:#6B6358;border-radius:100px;}
+
+  .mu-b .bar{background:#fff;} .mu-b .bar span{background:#e2e2e2;}
+  .mu-b .body{background:#fafafa;flex-direction:row;}
+  .mu-b .l1{width:25%;height:60%;background:#222;border-radius:4px;}
+  .mu-b .lwrap{flex:1;display:flex;flex-direction:column;gap:16%;justify-content:center;}
+  .mu-b .l2{width:80%;height:16%;background:#333;border-radius:2px;}
+  .mu-b .l3{width:50%;height:12%;background:#aaa;border-radius:2px;}
+
+  .mu-c .bar{background:#0f1115;} .mu-c .bar span{background:#444b56;}
+  .mu-c .body{background:#0f1115;align-items:center;justify-content:center;}
+  .mu-c .l1{width:50%;height:16%;background:#5FA8A0;border-radius:100px;}
+  .mu-c .l2{width:70%;height:14%;background:#e8eaee;border-radius:2px;}
+
+  .mu-d .bar{background:#0a0a0c;} .mu-d .bar span{background:#555;}
+  .mu-d .body{background:radial-gradient(circle at 70% 30%, rgba(255,106,61,0.18), #0a0a0c 60%);}
+  .mu-d .l1{width:45%;height:14%;background:#fff;border-radius:2px;}
+  .mu-d .l2{width:60%;height:20%;background:linear-gradient(90deg,#FF6A3D,#5FA8A0);border-radius:2px;}
+
+  .mu-e .bar{background:#1c1c1c;} .mu-e .bar span{background:#444;}
+  .mu-e .body{background:#1c1c1c;flex-direction:row;gap:6%;}
+  .mu-e .card{flex:1;background:#262626;border-radius:6px;}
+
+  .mu-f .bar{background:#fdf8f2;} .mu-f .bar span{background:#ddd;}
+  .mu-f .body{background:#fdf8f2;}
+  .mu-f .l1{width:55%;height:16%;background:#B84B2A;border-radius:2px;}
+  .mu-f .l2{width:80%;height:30%;background:#e8ddd0;border-radius:6px;}
+
+  /* ===== WORK SHOWCASE intro panel ===== */
+  .showcase-grid{display:grid;grid-template-columns:1.1fr 0.9fr;gap:24px;margin-bottom:56px;}
+  @media (max-width:900px){ .showcase-grid{grid-template-columns:1fr;} }
+
+  /* ===== CTA ===== */
+  .cta-band{
+    background:linear-gradient(160deg, var(--ash-2), var(--char-2));
+    border-radius:24px;
+    padding:80px 64px;
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .cta-band::before{
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(circle at 50% 0%, rgba(255,106,61,0.15), transparent 60%);
+  }
+  @media (max-width:900px){ .cta-band{padding:56px 28px;} }
+  .cta-band h2{font-size:clamp(28px,4.2vw,48px);position:relative;z-index:2;margin-bottom:18px;color:var(--clay);}
+  .cta-band p{color:var(--smoke);max-width:460px;margin:0 auto 36px;position:relative;z-index:2;}
+
+  /* ===== FOOTER ===== */
+  footer{border-top:1px solid var(--line);padding:64px 0 36px;}
+  .foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:64px;}
+  @media (max-width:900px){ .foot-grid{grid-template-columns:1fr 1fr;} }
+  .foot-grid h5{font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--smoke-dim);font-family:'JetBrains Mono',monospace;margin-bottom:18px;font-weight:400;}
+  .foot-grid a{display:block;font-size:14px;color:var(--clay);margin-bottom:11px;opacity:0.85;transition:opacity .2s;}
+  .foot-grid a:hover{opacity:1;color:var(--ember);}
+  .foot-bottom{display:flex;justify-content:space-between;padding-top:28px;border-top:1px solid var(--line);font-size:12px;color:var(--smoke-dim);font-family:'JetBrains Mono',monospace;}
+  @media (max-width:900px){ .foot-bottom{flex-direction:column;gap:10px;} }
+
+  [data-reveal]{opacity:0;transform:translateY(24px);transition:opacity .7s ease, transform .7s ease;}
+  [data-reveal].in{opacity:1;transform:translateY(0);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;}
+    [data-reveal]{transition:opacity .3s ease;}
+  }
+
+  /* When this page is embedded inside its own laptop screen (recursive preview),
+     skip the hero/laptop entirely and show the real content sections instead. */
+  body.embedded-preview .hero, html.is-embedded-early .hero,
+  body.embedded-preview nav, html.is-embedded-early nav{ display:none; }
+  body.embedded-preview .strip{ margin-top:0; }
+  body.embedded-preview [data-reveal], html.is-embedded-early [data-reveal]{ opacity:1 !important; transform:none !important; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span class="mark"></span>Kiln</div>
+  <div class="navlinks">
+    <a href="#chambers">Tiers</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#clients">Clients</a>
+    <a href="#process">Process</a>
+  </div>
+  <div class="nav-right">
+    <div class="theme-toggle" id="themeToggle" role="button" aria-label="Toggle light and dark mode">
+      <div class="knob">
+        <svg id="toggleIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </div>
+    </div>
+    <a href="#chambers" class="nav-cta">Start a project</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker"><span class="dot"></span>Built for businesses that already exist</div>
+      <h1 class="headline">Your website,<br><em>fired</em> and ready.</h1>
+      <p class="hero-sub">Kiln turns established businesses into fully built, production-grade websites — pick a tier, see it live, launch in days. No briefs, no agency back-and-forth, no twelve-week timelines.</p>
+      <div class="hero-actions">
+        <a href="#chambers" class="btn-primary">
+          Browse the three tiers
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7H11M11 7L7 3M11 7L7 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="#clients" class="btn-ghost">See real builds</a>
+      </div>
+      <div class="hero-meta">
+        <div><div class="stat-num">5</div><div class="stat-label mono">Templates per tier</div></div>
+        <div><div class="stat-num">48hr</div><div class="stat-label mono">To live preview</div></div>
+        <div><div class="stat-num">R1k–15k</div><div class="stat-label mono">Across all tiers</div></div>
+      </div>
+    </div>
+
+    <div class="mac-stage" id="macStage">
+      <div class="mac" id="macEl">
+       <div class="mac-float">
+        <div class="mac-glow"></div>
+        <div class="mac-lid-wrap" id="lidWrap">
+          <div class="mac-lid">
+            <div class="mac-cam"></div>
+            <div class="mac-screen">
+              <div class="boot" id="bootScreen"><div class="glyph"></div></div>
+              <iframe id="liveFrame" src="about:blank" title="Kiln site preview" loading="lazy"></iframe>
+            </div>
+          </div>
+        </div>
+        <div class="mac-base"></div>
+       </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="strip">
+  <div class="strip-inner">
+    <span>BUILT FOR PRODUCT COMPANIES</span><span>•</span>
+    <span>BUILT FOR B2B SERVICES</span><span>•</span>
+    <span>BASIC — INTERMEDIATE — PREMIUM</span><span>•</span>
+    <span>LIVE PREVIEW BEFORE YOU COMMIT</span><span>•</span>
+    <span>BUILT FOR PRODUCT COMPANIES</span><span>•</span>
+    <span>BUILT FOR B2B SERVICES</span><span>•</span>
+    <span>BASIC — INTERMEDIATE — PREMIUM</span><span>•</span>
+    <span>LIVE PREVIEW BEFORE YOU COMMIT</span><span>•</span>
+  </div>
+</div>
+
+<section id="chambers">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="mono">The three chambers</span>
+      <h2>Pick your heat.</h2>
+      <p>Every build starts in one of three chambers. Each runs hotter than the last — more motion, more custom logic, more of what makes a site feel built rather than assembled.</p>
+    </div>
+
+    <div class="chambers">
+      <div class="chamber chamber-1" data-reveal>
+        <div class="heat"></div>
+        <div class="gauge"><span></span><span></span><span></span></div>
+        <div class="chamber-tier">Chamber 01</div>
+        <h3>Basic</h3>
+        <span class="chamber-price">R1,000 <span>once-off</span></span>
+        <p class="chamber-desc">Industry-standard structure, done properly. Everything a credible business needs online, with nothing missing and nothing bolted on.</p>
+        <ul class="chamber-feat">
+          <li>Responsive layout, built to current standards</li>
+          <li>Core pages: home, about, services, contact</li>
+          <li>Standard forms, maps, and booking links</li>
+          <li>Fast load times, clean semantic markup</li>
+        </ul>
+        <div class="chamber-foot">
+          <span class="chamber-count">5 templates</span>
+          <a href="#pricing" class="chamber-link">See pricing <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M3 7H11M11 7L7 3M11 7L7 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+      </div>
+
+      <div class="chamber chamber-2" data-reveal>
+        <div class="heat"></div>
+        <div class="gauge"><span></span><span></span><span></span></div>
+        <div class="chamber-tier">Chamber 02</div>
+        <h3>Intermediate</h3>
+        <span class="chamber-price">R4,500 <span>once-off</span></span>
+        <p class="chamber-desc">Basic, plus the details that make visitors trust you faster — motion, depth, and a handful of interactions most competitors skip.</p>
+        <ul class="chamber-feat">
+          <li>Everything in Basic</li>
+          <li>Scroll-triggered animation and micro-interactions</li>
+          <li>Custom iconography and component design</li>
+          <li>Light CMS for self-serve content updates</li>
+        </ul>
+        <div class="chamber-foot">
+          <span class="chamber-count">5 templates</span>
+          <a href="#pricing" class="chamber-link">See pricing <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M3 7H11M11 7L7 3M11 7L7 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+      </div>
+
+      <div class="chamber chamber-3" data-reveal>
+        <div class="heat"></div>
+        <div class="gauge"><span></span><span></span><span></span></div>
+        <div class="chamber-tier">Chamber 03</div>
+        <h3>Premium</h3>
+        <span class="chamber-price">R15,000 <span>once-off</span></span>
+        <p class="chamber-desc">Everything we have. Built like the products coming out of Silicon Valley's best design teams — bespoke 3D, full custom system, nothing off the shelf.</p>
+        <ul class="chamber-feat">
+          <li>Everything in Intermediate</li>
+          <li>Bespoke 3D / WebGL elements where they earn their place</li>
+          <li>Fully custom design system, no shared components</li>
+          <li>Performance and SEO engineering pass included</li>
+        </ul>
+        <div class="chamber-foot">
+          <span class="chamber-count">5 templates</span>
+          <a href="#pricing" class="chamber-link">See pricing <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M3 7H11M11 7L7 3M11 7L7 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="process">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="mono">How a build runs</span>
+      <h2>From cold to fired.</h2>
+      <p>Four stages, rising in heat. Most clients are looking at a live preview of their own site within two days of the first stage.</p>
+    </div>
+    <div class="process" data-reveal>
+      <div class="proc-row">
+        <div class="proc-temp"><div class="therm"></div>120°</div>
+        <div class="proc-title">Choose a chamber</div>
+        <div class="proc-desc">Tell us whether you're product-led or service-led. We show the matching templates — 3 options if you sell a product, 2 if you sell B2B services.</div>
+      </div>
+      <div class="proc-row">
+        <div class="proc-temp"><div class="therm"></div>340°</div>
+        <div class="proc-title">Preview against your content</div>
+        <div class="proc-desc">We drop your logo, copy, and images into the template you picked, so what you're evaluating is your actual site — not a stock mockup.</div>
+      </div>
+      <div class="proc-row">
+        <div class="proc-temp"><div class="therm"></div>520°</div>
+        <div class="proc-title">Adjust the build</div>
+        <div class="proc-desc">Request changes to layout, color, or copy directly against the live preview. Most rounds turn around same-day.</div>
+      </div>
+      <div class="proc-row">
+        <div class="proc-temp"><div class="therm"></div>Fired</div>
+        <div class="proc-title">Launch on your domain</div>
+        <div class="proc-desc">We connect your domain, run a final performance pass, and hand over a site you can keep editing without calling us first.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="mono">What it costs</span>
+      <h2>Three prices. No surprises.</h2>
+      <p>One number per tier, all in. The jump from Intermediate to Premium reflects real engineering time — custom 3D and a full bespoke system aren't a checkbox upcharge.</p>
+    </div>
+    <div class="pricing-grid" data-reveal>
+      <div class="price-card">
+        <div class="price-tier-name">Basic</div>
+        <div class="price-amount"><span class="currency">R</span><span class="num">1,000</span></div>
+        <div class="price-note">Once-off · live in 48 hours</div>
+        <ul class="price-feat">
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Up to 5 pages</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Responsive, standard layout</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Contact form + map embed</li>
+          <li class="muted"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>No custom animation</li>
+          <li class="muted"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>No CMS access</li>
+        </ul>
+        <a href="#" class="price-cta">Start with Basic</a>
+      </div>
+
+      <div class="price-card featured">
+        <div class="price-badge">Most chosen</div>
+        <div class="price-tier-name">Intermediate</div>
+        <div class="price-amount"><span class="currency">R</span><span class="num">4,500</span></div>
+        <div class="price-note">Once-off · live in 4–5 days</div>
+        <ul class="price-feat">
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Up to 10 pages</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll animation + micro-interactions</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Custom icon set + components</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Self-serve CMS for text + images</li>
+          <li class="muted"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>No bespoke 3D</li>
+        </ul>
+        <a href="#" class="price-cta">Start with Intermediate</a>
+      </div>
+
+      <div class="price-card">
+        <div class="price-tier-name">Premium</div>
+        <div class="price-amount"><span class="currency">R</span><span class="num">15,000</span></div>
+        <div class="price-note">Once-off · live in 10–14 days</div>
+        <ul class="price-feat">
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Unlimited pages</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Bespoke 3D / WebGL elements</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Fully custom design system</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Performance + SEO engineering pass</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Priority support for 90 days</li>
+        </ul>
+        <a href="#" class="price-cta">Start with Premium</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="clients">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="mono">Our clients</span>
+      <h2>Real builds, shipped recently.</h2>
+      <p>A rolling look at work across all three chambers. Hover any card to pause it.</p>
+    </div>
+  </div>
+
+  <div class="clients-track" data-reveal>
+    <div class="clients-row" style="--dur:38s;">
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-a"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div><div class="l3"></div></div></div></div><div class="client-meta"><h4>Northbound Coffee</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-b"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="lwrap"><div class="l2"></div><div class="l3"></div></div></div></div></div><div class="client-meta"><h4>Halvorsen Legal</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-c"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Verdant Logistics</h4><span>INTERMEDIATE</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-d"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Atlas Components</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-e"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="card"></div><div class="card"></div><div class="card"></div></div></div></div><div class="client-meta"><h4>Ferro & Quill</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-f"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Solace Wellness</h4><span>INTERMEDIATE</span></div></div>
+      <!-- duplicate set for seamless loop -->
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-a"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div><div class="l3"></div></div></div></div><div class="client-meta"><h4>Northbound Coffee</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-b"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="lwrap"><div class="l2"></div><div class="l3"></div></div></div></div></div><div class="client-meta"><h4>Halvorsen Legal</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-c"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Verdant Logistics</h4><span>INTERMEDIATE</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-d"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Atlas Components</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-e"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="card"></div><div class="card"></div><div class="card"></div></div></div></div><div class="client-meta"><h4>Ferro & Quill</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-f"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Solace Wellness</h4><span>INTERMEDIATE</span></div></div>
+    </div>
+    <div class="clients-row reverse" style="--dur:46s;">
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-d"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Crescent Capital</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-f"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Maris & Co.</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-a"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div><div class="l3"></div></div></div></div><div class="client-meta"><h4>Pyrite Studio</h4><span>INTERMEDIATE</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-c"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Birchwood Freight</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-e"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="card"></div><div class="card"></div><div class="card"></div></div></div></div><div class="client-meta"><h4>Onyx Materials</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-b"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="lwrap"><div class="l2"></div><div class="l3"></div></div></div></div></div><div class="client-meta"><h4>Fennel Studio</h4><span>INTERMEDIATE</span></div></div>
+      <!-- duplicate set for seamless loop -->
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-d"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Crescent Capital</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-f"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Maris & Co.</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-a"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div><div class="l3"></div></div></div></div><div class="client-meta"><h4>Pyrite Studio</h4><span>INTERMEDIATE</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-c"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="l2"></div></div></div></div><div class="client-meta"><h4>Birchwood Freight</h4><span>BASIC</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-e"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="card"></div><div class="card"></div><div class="card"></div></div></div></div><div class="client-meta"><h4>Onyx Materials</h4><span>PREMIUM</span></div></div>
+      <div class="client-card"><div class="client-thumb"><div class="mini-ui mu-b"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="l1"></div><div class="lwrap"><div class="l2"></div><div class="l3"></div></div></div></div></div><div class="client-meta"><h4>Fennel Studio</h4><span>INTERMEDIATE</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta-band" data-reveal>
+      <h2>Pick a chamber. See your site by Wednesday.</h2>
+      <p>No discovery calls required to start. Choose a tier, send us what you have, and we'll have a live preview ready against your real content.</p>
+      <a href="#chambers" class="btn-primary">Browse the three tiers</a>
+    </div>
+  </div>
+</section>
+
+<footer id="footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="logo" style="margin-bottom:14px;"><span class="mark"></span>Kiln</div>
+        <p style="color:var(--smoke);font-size:14px;max-width:280px;line-height:1.6;">Production-grade websites for companies that already exist. Pick a tier. See it live. Launch it.</p>
+      </div>
+      <div>
+        <h5>Chambers</h5>
+        <a href="#chambers">Basic — R1,000</a>
+        <a href="#chambers">Intermediate — R4,500</a>
+        <a href="#chambers">Premium — R15,000</a>
+      </div>
+      <div>
+        <h5>Company</h5>
+        <a href="#clients">Our clients</a>
+        <a href="#process">Process</a>
+        <a href="#pricing">Pricing</a>
+      </div>
+      <div>
+        <h5>Contact</h5>
+        <a href="mailto:hello@kiln.studio">hello@kiln.studio</a>
+        <a href="#">+27 11 000 0000</a>
+        <a href="#">Johannesburg, ZA</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Kiln Studio</span>
+      <span>Built with Kiln Premium — Chamber 03</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ---- theme toggle ----
+  const root = document.documentElement;
+  const toggle = document.getElementById('themeToggle');
+  const icon = document.getElementById('toggleIcon');
+  function setIcon(theme){
+    icon.innerHTML = theme === 'light'
+      ? '<path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5z" fill="currentColor" stroke="none"/>'
+      : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  }
+  let theme = 'dark';
+  try { theme = localStorage.getItem('kiln-theme') || 'dark'; } catch(e){}
+  root.setAttribute('data-theme', theme);
+  setIcon(theme);
+  toggle.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', theme);
+    setIcon(theme);
+    try { localStorage.setItem('kiln-theme', theme); } catch(e){}
+  });
+
+  // ---- mac scroll tilt ----
+  const macStage = document.getElementById('macStage');
+  window.addEventListener('scroll', () => {
+    const y = Math.min(window.scrollY / 800, 1);
+    macStage.style.setProperty('--tilt-y', `${-16 + y*9}deg`);
+    macStage.style.setProperty('--tilt-x', `${6 - y*5}deg`);
+  });
+
+  // ---- mac opens on load, then loads the live site ----
+  const isEmbedded = window.self !== window.top;
+  if (!isEmbedded) {
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('macStage').style.setProperty('--lid-angle','180deg');
+      }, 350);
+      setTimeout(() => {
+        const frame = document.getElementById('liveFrame');
+        frame.src = window.location.href;
+        frame.addEventListener('load', () => {
+          frame.classList.add('show');
+          document.getElementById('bootScreen').classList.add('hide');
+        });
+      }, 1500);
+    });
+  } else {
+    // We are the embedded copy inside the laptop screen.
+    // Hide our own hero (no nested laptop-in-laptop) and show the page content beneath it.
+    document.body.classList.add('embedded-preview');
+  }
+
+  // ---- reveal on scroll ----
+  const revealEls = document.querySelectorAll('[data-reveal]');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('in'); });
+  }, {threshold:0.12});
+  revealEls.forEach(el => obs.observe(el));
+</script>
+
+</body>
+</html>
